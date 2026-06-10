@@ -1,17 +1,16 @@
 import os
+import sys
+import requests
 from dotenv import load_dotenv
+from PyQt5.QtWidgets import (QApplication, QWidget, QLabel, QLineEdit, QPushButton, QVBoxLayout)
+from PyQt5.QtCore import Qt
 
 load_dotenv()
 
-import sys
-from http.client import responses
-from mimetypes import inited
 
-import requests
-from PyQt5.QtWidgets import (QApplication, QWidget, QLabel, QLineEdit, QPushButton, QVBoxLayout)
-from PyQt5.QtCore import Qt
-from requests import HTTPError
-
+#from http.client import responses
+#from mimetypes import inited
+#from requests import HTTPError
 
 class WeatherApp(QWidget):
     def __init__(self):
