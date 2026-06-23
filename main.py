@@ -8,57 +8,18 @@ from PyQt5.QtGui import QPixmap
 
 load_dotenv()
 
-
-#from http.client import responses
-#from mimetypes import inited
-#from requests import HTTPError
-
 class WeatherApp(QWidget):
-    WEATHER_EMOJIS = {
-        200: "⛈",
-        201: "⛈",
-        202: "⛈",
-        210: "🌩",
-        211: "🌩",
-        212: "🌩",
-        221: "⚡",
-        230: "⛈",
-
-        300: "🌦",
-        301: "🌦",
-        302: "🌧",
-
-        500: "🌦",
-        501: "🌧",
-        502: "🌧",
-        503: "🌧",
-        504: "🌧",
-
-        600: "🌨",
-        601: "❄",
-        602: "❄",
-
-        701: "🌫",
-        711: "💨",
-        721: "🌫",
-        731: "🌪",
-
-        800: "☀",
-        801: "🌤",
-        802: "⛅",
-        803: "☁",
-        804: "☁",
-    }
-
 
     def __init__(self):
         super().__init__()
         self.city_label = QLabel("Enter city name:", self)
         self.city_input = QLineEdit(self)
         self.get_weather_button = QPushButton("Get weather", self)
+        self.city_name = QLabel(self)
         self.temperature_label = QLabel(self)
         self.icon_label = QLabel(self)
         self.description_label = QLabel (self)
+        self.feels_like_label = QLabel(self)
         self.initUI()
 
     def initUI(self):
@@ -69,24 +30,30 @@ class WeatherApp(QWidget):
         vbox.addWidget(self.city_label)
         vbox.addWidget(self.city_input)
         vbox.addWidget(self.get_weather_button)
+        vbox.addWidget(self.city_name)
         vbox.addWidget(self.temperature_label)
         vbox.addWidget(self.icon_label)
         vbox.addWidget(self.description_label)
+        vbox.addWidget(self.feels_like_label)
 
         self.setLayout(vbox)
 
         self.city_label.setAlignment(Qt.AlignCenter)
         self.city_input.setAlignment(Qt.AlignCenter)
+        self.city_name.setAlignment(Qt.AlignCenter)
         self.temperature_label.setAlignment(Qt.AlignCenter)
         self.icon_label.setAlignment(Qt.AlignCenter)
         self.description_label.setAlignment(Qt.AlignCenter)
+        self.feels_like_label.setAlignment(Qt.AlignCenter)
 
         self.city_label.setObjectName("city_label")
+        self.city_name.setObjectName("city_name")
         self.city_input.setObjectName("city_input")
         self.get_weather_button.setObjectName("get_weather_button")
         self.temperature_label.setObjectName("temperature_label")
         self.icon_label.setObjectName("icon_label")
         self.description_label.setObjectName("description_label")
+        self.feels_like_label.setObjectName("feels_like_label")
 
         self.setStyleSheet("""
             QWidget {
@@ -143,9 +110,19 @@ class WeatherApp(QWidget):
                 font-size: 28px;
                 color: #34495e;
             }
+            QLabel#feels_like_label {
+                font-size: 15px;
+                color: #34495e;
+            }
+            QLabel#city_name {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c3e50;
+            }
         """)
 
-        self.get_weather_button.clicked.connect(self.get_weather)
+        self.get_weather_button.clicked.connect(self.get_weather) # read the mouse click
+        self.city_input.returnPressed.connect(self.get_weather) # read the enter cap
 
     def get_weather(self):
         api_key = os.getenv("OPENWEATHER_API_KEY")
@@ -169,7 +146,8 @@ class WeatherApp(QWidget):
                 case 403:
                     self.display_error("Forbidden:\nAccess is denied")
                 case 404:
-                    self.display_error("Not found:\nCity not found")
+                    #self.display_error("City not found:\n" + city + " not found")
+                    self.display_error(f"{city}" "\nCity not found")
                 case 500:
                     self.display_error("Internal Server Error:\nPlease try again later")
                 case 502:
@@ -183,15 +161,13 @@ class WeatherApp(QWidget):
 
 
         except requests.exceptions.ConnectionError:
-            print("Connection Error")
+            self.display_error("Connection Error")
         except requests.exceptions.Timeout:
-            print("Timeout Error")
+            self.display_error("Timeout Error")
         except requests.exceptions.TooManyRedirects:
-            print("Too many redirects")
+            self.display_error("Too many redirects")
         except requests.exceptions.RequestException as req_error:
-            print(f"Request error:\n{req_error}")
-
-
+            self.display_error(f"Request error:\n{req_error}")
 
 
     def display_error(self,message):
@@ -199,24 +175,28 @@ class WeatherApp(QWidget):
         self.temperature_label.setText(message)
         self.icon_label.clear()
         self.description_label.clear()
+        self.city_name.clear()
+        self.feels_like_label.clear()
+
 
     def display_weather(self,data):
         temperature_c = data ["main"]["temp"]
         weather_description = data["weather"][0]["description"]
+        city_name = data["name"]
         icon_code = data["weather"][0]["icon"]
         icon_url = f"https://openweathermap.org/img/wn/{icon_code}@2x.png"
         icon_response = requests.get(icon_url)
+        feels_like_weather = data ["main"]["feels_like"]
         pixmap = QPixmap()
         pixmap.loadFromData(icon_response.content)
         self.temperature_label.setStyleSheet("font-size: 75px;")
+        self.city_name.setText(city_name)
         self.temperature_label.setText(f"{temperature_c:.0f}°C")
         self.description_label.setText(weather_description)
+        self.feels_like_label.setText(f"It feels like {feels_like_weather:.0f}°C")
         self.icon_label.setPixmap(pixmap)
-
-
-    @staticmethod
-    def get_weather_emoji(weather_id):
-        return WeatherApp.WEATHER_EMOJIS.get(weather_id, "❓")
+        self.city_input.clear()
+        print(data)
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
